@@ -340,6 +340,12 @@ function createChatController(config: ChatConfig) {
       // POST /draft/:year/chat/send — send a message
       .post(
         '/:year/chat/send',
+        {
+          body: t.Object({
+            groupId: t.String(),
+            content: t.String(),
+          }),
+        },
         async (ctx: any) => {
           const year = parseYear(ctx.params?.year)
           if (year == null) {
@@ -394,18 +400,15 @@ function createChatController(config: ChatConfig) {
             isOwn: true,
             reactions: [],
           })
-        },
-        {
-          body: t.Object({
-            groupId: t.String(),
-            content: t.String(),
-          }),
         }
       )
 
       // POST /draft/:year/chat/groups — create a new group
       .post(
         '/:year/chat/groups',
+        {
+          body: t.Object({ name: t.String() }),
+        },
         async (ctx: any) => {
           const year = parseYear(ctx.params?.year)
           if (year == null) {
@@ -439,15 +442,16 @@ function createChatController(config: ChatConfig) {
           // Redirect to the new group
           ctx.set.headers['HX-Redirect'] = `${config.prefix}/${year}/chat?groupId=${group.id}`
           return ''
-        },
-        {
-          body: t.Object({ name: t.String() }),
         }
       )
 
       // POST /draft/:year/chat/groups/:id/invite — invite a user by email
       .post(
         '/:year/chat/groups/:id/invite',
+        {
+          params: t.Object({ year: t.String(), id: t.String() }),
+          body: t.Object({ email: t.String() }),
+        },
         async (ctx: any) => {
           const year = parseYear(ctx.params?.year)
           const groupId = Number(ctx.params?.id)
@@ -490,16 +494,18 @@ function createChatController(config: ChatConfig) {
           await db.insert(chatGroupMembers).values({ groupId, userId: targetUser.id })
           ctx.set.headers['Content-Type'] = 'text/html'
           return `<span class="text-green-400">Invited ${targetUser.firstName || targetUser.email}!</span>`
-        },
-        {
-          params: t.Object({ year: t.String(), id: t.String() }),
-          body: t.Object({ email: t.String() }),
         }
       )
 
       // POST /draft/:year/chat/react — toggle a reaction on a message
       .post(
         '/:year/chat/react',
+        {
+          body: t.Object({
+            messageId: t.String(),
+            emoji: t.String(),
+          }),
+        },
         async (ctx: any) => {
           const year = parseYear(ctx.params?.year)
           if (year == null) {
@@ -554,12 +560,6 @@ function createChatController(config: ChatConfig) {
           const reactions = reactionsMap.get(messageId) ?? []
           ctx.set.headers['Content-Type'] = 'text/html'
           return messageReactionsFragment(messageId, reactions, year)
-        },
-        {
-          body: t.Object({
-            messageId: t.String(),
-            emoji: t.String(),
-          }),
         }
       )
   )

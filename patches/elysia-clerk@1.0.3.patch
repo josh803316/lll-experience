@@ -1,0 +1,21 @@
+diff --git a/dist/index.js b/dist/index.js
+index 133891076ae0125b750bcdf3ac1b276402b96ac9..f803097586b3d206bf1954464beb3e68c6460d38 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -85,7 +85,7 @@ function clerkPlugin(options) {
+ 			secretKey: resolvedClerkOptions.secretKey,
+ 			publishableKey: resolvedClerkOptions.publishableKey
+ 		}
+-	}).decorate("clerk", resolvedClerkClient).resolve(async ({ request }) => {
++	}).decorate("clerk", resolvedClerkClient).derive(async ({ request }) => {
+ 		const requestState = await resolvedClerkClient.authenticateRequest(patchRequest(request), {
+ 			...options,
+ 			...resolvedClerkOptions,
+@@ -110,6 +110,6 @@ function clerkPlugin(options) {
+ 		const locationHeader = __internal_clerkRequestState.headers.get("location");
+ 		if (locationHeader) return redirect(locationHeader, 307);
+ 		if (__internal_clerkRequestState.status === "handshake") throw new Error("Clerk: Unexpected handshake without redirect");
+-	}).as("scoped");
++	}).as("plugin");
+ }
+ export { clerkClient, clerkPlugin };

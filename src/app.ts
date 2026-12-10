@@ -1,7 +1,7 @@
-import { cors } from '@elysiajs/cors'
-import { swagger } from '@elysiajs/swagger'
+import { cors } from '@elysia/cors'
+import { openapi } from '@elysia/openapi'
 import { eq } from 'drizzle-orm'
-import { Elysia } from 'elysia'
+import { Elysia, NotFound } from 'elysia'
 import { clerkPlugin } from 'elysia-clerk'
 import { CURRENT_DRAFT_YEAR } from './config/draft-data.js'
 import { isProtectedRoute } from './config/route-protection.js'
@@ -54,7 +54,7 @@ const getErrorMessage = (error: unknown): string => {
   return merged || String(error)
 }
 
-const baseApp = new Elysia().use(swagger({ path: '/docs' })).use(cors())
+const baseApp = new Elysia().use(openapi({ path: '/docs' })).use(cors())
 
 useLogger(baseApp)
 
@@ -219,10 +219,10 @@ const app = baseApp
   .use(analyzerController)
   .use(fantasyController)
 
-  .onError(({ error, code, request }) => {
+  .onError(({ error, request }) => {
     const url = new URL(request.url)
     const msg = getErrorMessage(error)
-    if (String(code) === 'NOT_FOUND') {
+    if (error instanceof NotFound) {
       console.log(`[404] ${request.method} ${url.pathname}`)
       return new Response(
         `<html><body><h1>404 — Not Found</h1><a href="/">Go home</a></body></html>`,
@@ -232,7 +232,7 @@ const app = baseApp
         }
       )
     }
-    console.error(`[ERROR] ${request.method} ${url.pathname} - ${code} - ${msg}`)
+    console.error(`[ERROR] ${request.method} ${url.pathname} - ${msg}`)
   })
 
 // Only start a local HTTP server when not running on Vercel.
